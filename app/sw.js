@@ -2,8 +2,8 @@
 // writes it out as sw.js. It keeps the app itself, so the app opens without waiting for the network, and never touches
 // anything from elsewhere (Supabase: sign-in, chat, pictures — always the network). A new build waits until the page
 // says to go on (its 更新があります), then takes over and the page reloads.
-const CACHE = 'dcneo-mobile-mx4ce93v'
-const FILES = [...["./","./assets/index-DuvmuaiE.js","./assets/changelog-CznG-_Va.js","./assets/stage-ev_10Yed.js","./assets/tracking-B5NGvdbd.js","./assets/vision_bundle-BZyZoDjj.js","./assets/index-kwmHbVAu.css","./assets/tracking-worker-cxzFxgBs.js"], './manifest.webmanifest', './icon-256.png', './icon-512.png']
+const CACHE = 'dcneo-mobile-mx4comx3'
+const FILES = [...["./","./assets/index-CAm5cVoT.js","./assets/changelog-Dw_wKeqk.js","./assets/stage-D9oaj1UL.js","./assets/tracking-Yuhp3E_U.js","./assets/vision_bundle-CXZDRtPw.js","./assets/index-kwmHbVAu.css","./assets/tracking-worker-cxzFxgBs.js"], './manifest.webmanifest', './icon-256.png', './icon-512.png']
 // The avatar's big files (T-697: MediaPipe's wasm, the face model, the desk's keyboard and animations; vite.config.ts
 // copies them in): not fetched on install, kept the first time they are used, and kept across builds (they rarely
 // change; a new set comes with a new name here)
