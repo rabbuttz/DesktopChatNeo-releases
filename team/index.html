@@ -112,7 +112,7 @@
   .rooms {
     position: relative; display: grid; gap: 12px; padding: 12px 16px 4px;
     grid-template-columns: 150px repeat(3, minmax(0, 1fr));
-    grid-template-areas: "cust desk desk rev" "dev dev dev dev" "dock dock dock dock";
+    grid-template-areas: "cust desk pm rev" "dev dev dev dev" "dock dock dock dock";
   }
   .room {
     position: relative; border-radius: 12px; padding: 8px 10px 10px; min-height: 196px;
@@ -125,6 +125,7 @@
   .room-title .sub { color: var(--ink-3); font-size: 11px; font-family: "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; }
   #room-cust { grid-area: cust; }
   #room-desk { grid-area: desk; }
+  #room-pm { grid-area: pm; }
   #room-rev { grid-area: rev; }
   #room-dev { grid-area: dev; }
   #room-dock { grid-area: dock; min-height: 0; }
@@ -324,7 +325,7 @@
 
   /* ───── board ───── */
   #board { grid-area: board; }
-  .kanban { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; padding: 12px 16px 16px; }
+  .kanban { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; padding: 12px 16px 16px; }
   .col { background: var(--panel-2); border-radius: 10px; padding: 8px; min-height: 120px; }
   .col h3 { margin: 0 0 6px; font-size: 13px; font-weight: 400; color: var(--ink-2); display: flex; justify-content: space-between; }
   .col h3 span { color: var(--ink-3); }
@@ -340,6 +341,9 @@
   .tcard .bottom .mini, .tcard .bottom .mini svg { width: 18px; height: 18px; }
   .tcard .st { margin-left: auto; }
   .st.needs-info, .st.rework { color: var(--warn); }
+  .wait-flag { font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 999px; color: #fff; background: var(--warn); }
+  .wait-flag.owner { background: #c2410c; }
+  .wait-flag.ticket { background: #64748b; }
   .st.ready { color: var(--ok); }
   .tcard.dim { opacity: .6; }
 
@@ -356,7 +360,7 @@
     header { padding: 12px 16px; }
     main { padding: 12px 16px 24px; gap: 12px; }
     .banner { margin: 12px 16px 0; }
-    .rooms { grid-template-columns: minmax(0, 1fr); grid-template-areas: "cust" "desk" "rev" "dev" "dock"; padding: 12px; }
+    .rooms { grid-template-columns: minmax(0, 1fr); grid-template-areas: "cust" "desk" "pm" "rev" "dev" "dock"; padding: 12px; }
     .lane .truck { transform: scale(.72); transform-origin: right bottom; }
     .lane .tag { right: 140px; }
     @keyframes carry {
@@ -406,6 +410,10 @@
         <div class="room-title pixel"><span class="rt">窓口</span> <span class="sub" id="sub-operator">フィードバックを読んで返事をし、直すことをチケットにする</span></div>
         <div class="seats" data-role="operator"></div>
       </div>
+      <div class="room" id="room-pm">
+        <div class="room-title pixel"><span class="rt">まとめ役</span> <span class="sub" id="sub-pm">重なりをまとめ、大きな依頼を分け、順番をそろえる（優先順位は決めない）</span></div>
+        <div class="seats" data-role="pm"></div>
+      </div>
       <div class="room" id="room-rev">
         <div class="room-title pixel"><span class="rt">レビュー</span> <span class="sub" id="sub-reviewer">直したものを確かめて、通すか差し戻す</span></div>
         <div class="seats" data-role="reviewer"></div>
@@ -450,12 +458,13 @@
 (() => {
   // ───────── characters ─────────
   const ROLE_LOOK = {
+    pm: { colors: ['#d4a02b', '#5aa36b'], acc: 'glasses' },
     operator: { colors: ['#4f9dde', '#3fb8a9', '#7bc950', '#5b8def', '#2f9fc4'], acc: 'headset' },
     engineer: { colors: ['#9b7be0', '#e57ab3', '#b5835a', '#e8b83a', '#4a7fd6', '#1f9e86', '#c4513f'], acc: 'hardhat' },
     reviewer: { colors: ['#f08fb0', '#c97b4a', '#8a6fd1'], acc: 'tie' },
     release: { colors: ['#e0a03a'], acc: 'vest' },
   }
-  const ROLE_LABEL = { operator: 'AIオペレーター', engineer: 'AIエンジニア', reviewer: 'AIレビュアー', release: '自動リリース' }
+  const ROLE_LABEL = { pm: 'AI PM', operator: 'AIオペレーター', engineer: 'AIエンジニア', reviewer: 'AIレビュアー', release: '自動リリース' }
   const MODEL_NAME = { opus: 'Opus', sonnet: 'Sonnet', haiku: 'Haiku' }
   const RELEASE = '__release'
 
@@ -475,6 +484,9 @@
       s += r(2, -2, 10, 1, dark) + r(1, -1, 1, 3, dark) + r(12, -1, 1, 3, dark)
       s += r(0, 1, 2, 2, dark) + r(12, 1, 2, 2, dark)
       s += r(11, 5, 2, 1, dark) + r(10, 5, 1, 1, '#e44')
+    } else if (acc === 'glasses') {
+      s += r(3, 1, 3, 1, dark) + r(8, 1, 3, 1, dark) + r(6, 1.5, 2, 0.5, dark)
+      s += r(13, 1, 3, 5, '#5b6b7a') + r(13.5, 1.5, 2, 1, '#9fd3a8') + r(13.5, 3, 2, 1, '#f4d06f') + r(13.5, 4.5, 2, 1, '#f2a7a7') // board
     } else if (acc === 'tie') {
       s += r(6, 4, 2, 1, '#8e2f2f') + r(6, 5, 2, 2, '#b53b3b')
       s += r(13, 1, 3, 5, '#8a6a48') + r(13.5, 2, 2, 3.5, '#fbf7ef') + r(14, 0.5, 1, 1, '#cfcfcf')
@@ -544,7 +556,7 @@
     const on = (role) => state.agents.some((a) => a.busy && a.role === role && a.ticket === t.id)
     switch (t.status) {
       case 'open': return '受付'
-      case 'needs-info': return 'お客様に確認中'
+      case 'needs-info': return `返事待ち（${t.waiting?.label ?? 'お客様'}）`
       case 'assigned': return on('engineer') ? (rework(t) ? '手直し中' : '作業中') : (rework(t) ? '手直し待ち' : '着手待ち')
       case 'review': return on('reviewer') ? 'レビュー中' : 'レビュー待ち'
       case 'ready': return t.merged ? 'リリース待ち' : 'マージ待ち'
@@ -555,7 +567,8 @@
   }
   const rework = (t) => t.history?.at(-1)?.action === 'changes'
   const COLUMNS = [
-    { title: '受付', st: ['open', 'needs-info'] },
+    { title: '受付', st: ['open'] },
+    { title: '返事待ち', st: ['needs-info'] },
     { title: '作業中', st: ['assigned'] },
     { title: 'レビュー', st: ['review'] },
     { title: 'リリース待ち', st: ['ready'] },
@@ -566,6 +579,7 @@
 
   // What an agent is doing, in words.
   function describe(a) {
+    if (a.role === 'pm') return 'ボードを整理中'
     if (a.role === 'operator') return a.feedbackIds?.length ? `フィードバック ${a.feedbackIds.length} 件に対応中` : 'フィードバックを確認中'
     const tk = state.tickets.find((x) => x.id === a.ticket)
     const name = `${a.ticket ?? ''}${tk ? `「${tk.title}」` : ''}`
@@ -725,7 +739,7 @@
       if (el.dataset.color !== colorOf(a.name)) { $('.sprite', el).innerHTML = agentSvg(a.name); el.dataset.color = colorOf(a.name) }
     }
     // keep the list order (move seats only when the order changed, so focus and clicks are kept)
-    for (const role of ['operator', 'engineer', 'reviewer']) {
+    for (const role of ['pm', 'operator', 'engineer', 'reviewer']) {
       const box = $(`.seats[data-role="${role}"]`)
       const want = state.agents.filter((a) => a.role === role).map((a) => a.name)
       const have = [...box.children].map((el) => el.dataset.name)
@@ -832,7 +846,7 @@
     fillDetail(box, selected, {
       sprite: t.engineer && agentOf(t.engineer) ? agentSvg(t.engineer) : personSvg(),
       title: `${esc(t.id)} ${esc(t.title)} <span class="chip">${esc(statusText(t))}</span>${t.collab ? ' <span class="chip">協力者に依頼中</span>' : ''}`,
-      meta: `${who ? `担当: ${esc(who)} ・ ` : ''}フィードバック ${t.feedbackCount} 件 ・ 作成 ${esc(ago(t.createdAt, now))} ・ 更新 ${esc(ago(t.updatedAt, now))}`,
+      meta: `${t.waiting ? `<b>${esc(t.waiting.kind === 'ticket' ? `${t.waiting.ticket} が入るのを待っています` : `${t.waiting.label}の返事を待っています`)}</b> ・ ` : ''}${who ? `担当: ${esc(who)} ・ ` : ''}フィードバック ${t.feedbackCount} 件 ・ 作成 ${esc(ago(t.createdAt, now))} ・ 更新 ${esc(ago(t.updatedAt, now))}`,
       body: `${PUBLIC ? '' : `<h4>ユーザーの言葉（原文）</h4>${voices || '<pre>（つながっているフィードバックはありません）</pre>'}`}
         ${t.customerLine ? `<h4>お客様から見て</h4><pre>${esc(t.customerLine)}</pre>` : ''}
         ${PUBLIC ? '<p class="note">お客様の言葉とオペレーターのメモは、公開ページには載せていません。</p>' : `<h4>オペレーターのメモ</h4><pre>${esc(t.body || '（なし）')}</pre>`}
@@ -868,7 +882,7 @@
     if (!sh && waiting) el.className = 'agent idle waiting'
     el.setAttribute('aria-label', `自動リリース: ${sh ? `v${sh.version} を出荷中` : waiting ?? '待機中'}`)
     // room notes: how many may run at once
-    for (const role of ['operator', 'engineer', 'reviewer']) {
+    for (const role of ['pm', 'operator', 'engineer', 'reviewer']) {
       const t = state.team?.[role]
       const sub = $(`#sub-${role}`)
       if (!t || !sub) continue
@@ -1027,7 +1041,7 @@
           const st = statusText(t)
           const cls = t.status === 'assigned' && rework(t) ? 'rework' : t.status
           return `<div class="tcard${['released', 'dropped'].includes(t.status) ? ' dim' : ''}${selected === 'ticket:' + t.id ? ' sel' : ''}" tabindex="0" role="button" data-ticket="${esc(t.id)}">
-            <div class="top"><span class="id">${esc(t.id)}</span>${t.feedbackCount ? `<span>フィードバック ${t.feedbackCount} 件</span>` : ''}${t.collab ? '<span class="chip">協力者</span>' : ''}</div>
+            <div class="top"><span class="id">${esc(t.id)}</span>${t.waiting ? `<span class="wait-flag ${esc(t.waiting.kind)}">${esc(t.waiting.kind === 'ticket' ? `${t.waiting.ticket} 待ち` : `${t.waiting.label}の返事待ち`)}</span>` : ''}${t.feedbackCount ? `<span>フィードバック ${t.feedbackCount} 件</span>` : ''}${t.collab ? '<span class="chip">協力者</span>' : ''}</div>
             <div class="ttl">${esc(t.title)}</div>
             <div class="bottom">${who ? `<span class="mini">${agentOf(who) ? agentSvg(who) : clawd('#c9c2b8', '')}</span>${esc(who)}` : ''}
               <span class="st ${esc(cls)}">${esc(st)}</span><span>${esc(ago(t.updatedAt, now))}</span></div></div>`
