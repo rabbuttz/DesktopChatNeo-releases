@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 360" width="760" height="360" font-family="system-ui, -apple-system, 'Segoe UI', 'Hiragino Sans', 'Yu Gothic UI', sans-serif">
+  <title>ライブチューニングの全体の形：膨らませてから、しぼる</title>
+  <!-- 背景は透明。明るい背景・暗い背景のどちらでも読める中間色だけを使う -->
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#8a8f98"/>
+    </marker>
+  </defs>
+
+  <!-- 軸 -->
+  <line x1="60" y1="300" x2="700" y2="300" stroke="#8a8f98" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="60" y1="300" x2="60" y2="30" stroke="#8a8f98" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="700" y="324" fill="#8a8f98" font-size="13" text-anchor="end">時間</text>
+  <text x="70" y="40" fill="#8a8f98" font-size="13">アプリの幅（機能・体験の広がり）</text>
+
+  <!-- 幅の帯：中心線 y=170 に対して上下対称 -->
+  <path d="M60,160 C140,160 180,62 300,58 C380,56 400,60 430,76 C490,106 520,118 600,120 L640,120
+           L640,220 C600,220 520,222 490,234 C460,246 400,284 300,282 C180,278 140,180 60,180 Z"
+        fill="#4f7cff" fill-opacity="0.16" stroke="#4f7cff" stroke-width="2"/>
+
+  <!-- 切り替えの線 -->
+  <line x1="330" y1="40" x2="330" y2="300" stroke="#8a8f98" stroke-width="1.2" stroke-dasharray="5 5"/>
+
+  <!-- 断面＝製品 -->
+  <ellipse cx="640" cy="170" rx="22" ry="50" fill="#4f7cff" fill-opacity="0.35" stroke="#4f7cff" stroke-width="2"/>
+  <text x="672" y="165" fill="#8a8f98" font-size="13">断面</text>
+  <text x="672" y="183" fill="#8a8f98" font-size="13">＝製品</text>
+
+  <!-- 段階の名前 -->
+  <text x="195" y="324" fill="#8a8f98" font-size="13" text-anchor="middle">プロト：ユーザー主体で最大限ふくらませる</text>
+  <text x="485" y="324" fill="#8a8f98" font-size="13" text-anchor="middle">製品化：エッセンスを抽出してしぼる</text>
+
+  <!-- 説明 -->
+  <text x="195" y="172" fill="#8a8f98" font-size="12" text-anchor="middle">反応を順位づけせず</text>
+  <text x="195" y="188" fill="#8a8f98" font-size="12" text-anchor="middle">すべて体験に反映</text>
+  <text x="485" y="172" fill="#8a8f98" font-size="12" text-anchor="middle">使われ方と反応で</text>
+  <text x="485" y="188" fill="#8a8f98" font-size="12" text-anchor="middle">谷を残し、とがりを均す</text>
+</svg>
