@@ -2,8 +2,8 @@
 // writes it out as sw.js. It keeps the app itself, so the app opens without waiting for the network, and never touches
 // anything from elsewhere (Supabase: sign-in, chat, pictures — always the network). A new build waits until the page
 // says to go on (its 更新があります), then takes over and the page reloads.
-const CACHE = 'dcneo-mobile-mxd8fe35'
-const FILES = [...["./","./assets/index-bGiGpVW1.js","./assets/FBXLoader-Dy2Rx7Wt.js","./assets/changelog-Btia8W3i.js","./assets/three-vrm.module-DiTZPyeq.js","./assets/three.core-Dcms5MNe.js","./assets/three.module-DEZ0iYBz.js","./assets/tracking-B4oC2XTW.js","./assets/vision_bundle-BKoFYrtW.js","./assets/vrc-import-CF0yhUNM.js","./assets/world-CZka_03o.js","./assets/worlds-C-Zj3h9s.js","./assets/index-CDjZVWH1.css","./assets/lk-direct.worker-Cet2UQAH.js","./assets/tracking-worker-cxzFxgBs.js"], './manifest.webmanifest', './icon-256.png', './icon-512.png']
+const CACHE = 'dcneo-mobile-mxd8zbqr'
+const FILES = [...["./","./assets/index-ClR14EIX.js","./assets/FBXLoader-Dy2Rx7Wt.js","./assets/changelog-E3gphRWB.js","./assets/three-vrm.module-DiTZPyeq.js","./assets/three.core-Dcms5MNe.js","./assets/three.module-DEZ0iYBz.js","./assets/tracking-C1Y6W4tN.js","./assets/vision_bundle-DATGqmMp.js","./assets/vrc-import-CF0yhUNM.js","./assets/world-DAwyactI.js","./assets/worlds-V69Y6PyK.js","./assets/index-CDjZVWH1.css","./assets/lk-direct.worker-Cet2UQAH.js","./assets/tracking-worker-cxzFxgBs.js"], './manifest.webmanifest', './icon-256.png', './icon-512.png']
 // The avatar's big files (T-697: MediaPipe's wasm, the face model, the desk's keyboard and animations; vite.config.ts
 // copies them in): not fetched on install, kept the first time they are used, and kept across builds (they rarely
 // change; a new set comes with a new name here)
