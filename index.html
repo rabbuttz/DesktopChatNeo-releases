@@ -57,6 +57,9 @@
   .dl svg { width: 22px; height: 22px; flex: none; }
   .meta { text-align: center; color: var(--ink-3); font-size: 13px; margin-top: 10px; min-height: 1.7em; }
   .meta a { color: inherit; }
+  .dl.sub { margin-top: 18px; background: var(--bg); color: var(--ink); box-shadow: none; border: 1px solid var(--line); }
+  .dl.sub:hover { box-shadow: 0 8px 18px rgba(40, 30, 90, 0.1); }
+  .dl[hidden], .meta[hidden], .os[hidden] { display: none; }
   h2 { font-size: 16px; margin: 30px 0 8px; }
   ol, ul { padding-left: 1.3em; margin: 0; color: var(--ink-2); }
   li { margin: 4px 0; }
@@ -84,12 +87,29 @@
     </a>
     <div class="meta" id="meta">Windows 10 / 11（64bit）</div>
 
-    <h2>インストールのしかた</h2>
+    <a class="dl sub" id="dl-mac" href="https://github.com/rabbuttz/DesktopChatNeo-releases/releases" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+      <span>Mac 版をダウンロード</span>
+    </a>
+    <div class="meta" id="meta-mac" hidden>Apple シリコン（M1 以降）の Mac</div>
+
+    <div class="os" id="howto-win">
+    <h2>インストールのしかた（Windows）</h2>
     <ol>
       <li>ダウンロードした <b>DesktopChatNeo-Setup</b> を開きます。</li>
       <li>「Windows によって PC が保護されました」と出たら、<b>詳細情報</b> → <b>実行</b> を押してください。</li>
       <li>画面の案内に沿ってインストールすると、画面の左下にアバターが出てきます。</li>
     </ol>
+    </div>
+
+    <div class="os" id="howto-mac" hidden>
+    <h2>インストールのしかた（Mac）</h2>
+    <ol>
+      <li>ダウンロードした <b>DesktopChatNeo-…-mac-arm64.dmg</b> を開き、DesktopChat Neo を「アプリケーション」に入れます。</li>
+      <li>はじめて開くときだけ、「アプリケーション」の DesktopChat Neo を <b>右クリック（control + クリック）</b> して <b>開く</b> を選んでください。</li>
+      <li>開けないと出たら、<b>システム設定</b> → <b>プライバシーとセキュリティ</b> の下にある <b>このまま開く</b> を押してください。</li>
+    </ol>
+    </div>
 
     <h2>つかいかた</h2>
     <ul>
@@ -99,7 +119,7 @@
     </ul>
 
     <div class="note">
-      新しいバージョンは自動で届きます。一度インストールすれば、あとはアプリが勝手に最新になります。
+      新しいバージョンは自動で届きます。一度インストールすれば、あとはアプリが勝手に最新になります（Mac 版は、Windows 版より少し遅れて届くことがあります）。
     </div>
   </div>
 
@@ -119,6 +139,37 @@
       var mb = Math.round(exe.size / 1048576)
       var date = new Date(rel.published_at).toLocaleDateString('ja-JP')
       document.getElementById('meta').textContent = 'バージョン ' + rel.tag_name.replace(/^v/, '') + '・' + mb + ' MB・' + date + '・Windows 10 / 11（64bit）'
+    })
+    .catch(function () {})
+
+  // Mac: the newest release that has a Mac build (it is added after the Windows release, so the latest may not have one yet)
+  var isMac = /Mac/i.test(navigator.platform || navigator.userAgent)
+  fetch('https://api.github.com/repos/rabbuttz/DesktopChatNeo-releases/releases?per_page=40')
+    .then(function (r) { return r.ok ? r.json() : null })
+    .then(function (list) {
+      if (!Array.isArray(list)) return
+      var rel, dmg
+      for (var i = 0; i < list.length && !dmg; i++) {
+        if (list[i].draft || list[i].prerelease) continue
+        dmg = (list[i].assets || []).find(function (a) { return /-mac-arm64\.dmg$/i.test(a.name) })
+        rel = list[i]
+      }
+      if (!dmg) return
+      var btn = document.getElementById('dl-mac'), meta = document.getElementById('meta-mac')
+      btn.href = dmg.browser_download_url
+      meta.textContent = 'バージョン ' + rel.tag_name.replace(/^v/, '') + '・' + Math.round(dmg.size / 1048576) + ' MB・' + new Date(rel.published_at).toLocaleDateString('ja-JP') + '・Apple シリコン（M1 以降）の Mac'
+      btn.hidden = false
+      meta.hidden = false
+      document.getElementById('howto-mac').hidden = false
+      if (isMac) {
+        // Mac で開いた人には Mac 版を先に（Windows 版は下へ）
+        var card = btn.parentNode, win = document.getElementById('dl'), winMeta = document.getElementById('meta')
+        card.insertBefore(btn, win)
+        card.insertBefore(meta, win)
+        btn.classList.remove('sub')
+        win.classList.add('sub')
+        card.insertBefore(document.getElementById('howto-mac'), document.getElementById('howto-win'))
+      }
     })
     .catch(function () {})
 </script>
