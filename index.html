@@ -91,7 +91,7 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
       <span>Mac 版をダウンロード</span>
     </a>
-    <div class="meta" id="meta-mac" hidden>Apple シリコン（M1 以降）の Mac</div>
+    <div class="meta" id="meta-mac" hidden>Apple シリコン・Intel のどちらの Mac でも</div>
 
     <div class="os" id="howto-win">
     <h2>インストールのしかた（Windows）</h2>
@@ -105,7 +105,7 @@
     <div class="os" id="howto-mac" hidden>
     <h2>インストールのしかた（Mac）</h2>
     <ol>
-      <li>ダウンロードした <b>DesktopChatNeo-…-mac-arm64.dmg</b> を開き、DesktopChat Neo を「アプリケーション」に入れます。</li>
+      <li>ダウンロードした <b>DesktopChatNeo-….dmg</b> を開き、DesktopChat Neo を「アプリケーション」に入れます。</li>
       <li>はじめて開くときだけ、「アプリケーション」の DesktopChat Neo を <b>右クリック（control + クリック）</b> して <b>開く</b> を選んでください。</li>
       <li>開けないと出たら、<b>システム設定</b> → <b>プライバシーとセキュリティ</b> の下にある <b>このまま開く</b> を押してください。</li>
     </ol>
@@ -151,13 +151,15 @@
       var rel, dmg
       for (var i = 0; i < list.length && !dmg; i++) {
         if (list[i].draft || list[i].prerelease) continue
-        dmg = (list[i].assets || []).find(function (a) { return /-mac-arm64\.dmg$/i.test(a.name) })
+        dmg = (list[i].assets || []).find(function (a) { return /-mac-(universal|arm64)\.dmg$/i.test(a.name) })
         rel = list[i]
       }
       if (!dmg) return
+      // a build from before the universal one runs on Apple silicon only
+      var cpu = /-mac-arm64\.dmg$/i.test(dmg.name) ? 'Apple シリコン（M1 以降）の Mac' : 'Apple シリコン・Intel のどちらの Mac でも'
       var btn = document.getElementById('dl-mac'), meta = document.getElementById('meta-mac')
       btn.href = dmg.browser_download_url
-      meta.textContent = 'バージョン ' + rel.tag_name.replace(/^v/, '') + '・' + Math.round(dmg.size / 1048576) + ' MB・' + new Date(rel.published_at).toLocaleDateString('ja-JP') + '・Apple シリコン（M1 以降）の Mac'
+      meta.textContent = 'バージョン ' + rel.tag_name.replace(/^v/, '') + '・' + Math.round(dmg.size / 1048576) + ' MB・' + new Date(rel.published_at).toLocaleDateString('ja-JP') + '・' + cpu
       btn.hidden = false
       meta.hidden = false
       document.getElementById('howto-mac').hidden = false
