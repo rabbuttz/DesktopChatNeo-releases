@@ -2,8 +2,8 @@
 // writes it out as sw.js. It keeps the app itself, so the app opens without waiting for the network, and never touches
 // anything from elsewhere (Supabase: sign-in, chat, pictures — always the network). A new build waits until the page
 // says to go on (its 更新があります), then takes over and the page reloads.
-const CACHE = 'dcneo-mobile-mxmt5ysu'
-const FILES = [...["./","./assets/index-CfHo0EYs.js","./assets/FBXLoader-CnrLvGOX.js","./assets/changelog-DRzS-BPY.js","./assets/three-vrm.module-eLz2H800.js","./assets/three.core-6uB3A_pJ.js","./assets/three.module-mnpG_-H0.js","./assets/tracking-BbL0PGby.js","./assets/vision_bundle-BTs_G7TO.js","./assets/vrc-import-BnIA6KtB.js","./assets/world-CkSs7P1k.js","./assets/worlds-Bu1Y9ZWV.js","./assets/gtcrn-CEZja-vj.wasm","./assets/index-BlHx799I.css","./assets/lk-direct.worker-Cet2UQAH.js","./assets/mixamo-worker-B5WGBwb5.js","./assets/tracking-worker-cxzFxgBs.js","./assets/workletProcessor-DpZiFKvr.js"], './manifest.webmanifest', './icon-256.png', './icon-512.png']
+const CACHE = 'dcneo-mobile-mxmyq4v6'
+const FILES = [...["./","./assets/index-B5bbsfXM.js","./assets/FBXLoader-CnrLvGOX.js","./assets/changelog-Dsjhox_c.js","./assets/three-vrm.module-eLz2H800.js","./assets/three.core-6uB3A_pJ.js","./assets/three.module-mnpG_-H0.js","./assets/tracking-BsBSpv3Z.js","./assets/vision_bundle-CvqEWNZF.js","./assets/vrc-import-BnIA6KtB.js","./assets/world-CohYPDKG.js","./assets/worlds-C828eIa2.js","./assets/gtcrn-CEZja-vj.wasm","./assets/index-BlHx799I.css","./assets/lk-direct.worker-Cet2UQAH.js","./assets/mixamo-worker-B5WGBwb5.js","./assets/tracking-worker-cxzFxgBs.js","./assets/workletProcessor-DpZiFKvr.js"], './manifest.webmanifest', './icon-256.png', './icon-512.png']
 // The avatar's big files (T-697: MediaPipe's wasm, the face model, the desk's keyboard and animations; vite.config.ts
 // copies them in): not fetched on install, kept the first time they are used, and kept across builds (they rarely
 // change; a new set comes with a new name here)
