@@ -4,6 +4,8 @@
     <meta charset="UTF-8" />
     <!-- no maximum-scale / user-scalable=no (T-411): the page may be pinched bigger; where, no-zoom.ts says -->
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <!-- lt T-412: the app has a dark look of its own, so the browser needn't make one (Safari's Adaptive Dark Mode) -->
+    <meta name="color-scheme" content="light dark" />
     <script>
       // T-411 / T-1427: interactive-widget=resizes-content (the keyboard makes the page itself shorter, so nothing has to
       // be moved out from under it) stays on phones, in a browser tab and on Android's home screen. It comes off, before
@@ -27,7 +29,11 @@
         try {
           t = JSON.parse(localStorage.getItem('dcneo-settings-v1') || '{}').theme || 'system'
         } catch (e) {}
-        if (t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.setAttribute('data-theme', 'dark')
+        var dark = t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+        if (dark) document.documentElement.setAttribute('data-theme', 'dark')
+        // lt T-412: and the blank page before mobile.css has come (then its own color-scheme counts)
+        var m = document.querySelector('meta[name="color-scheme"]')
+        if (m) m.setAttribute('content', dark ? 'dark' : 'only light')
       })()
       // The app not starting at all (a browser too old to read it, the files not coming): said in words, not a blank
       // screen. Only while the logo is still there (main.tsx takes it away). Old syntax only in here.
@@ -71,13 +77,13 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="format-detection" content="telephone=no" />
     <meta name="robots" content="noindex" />
-    <script type="module" crossorigin src="./assets/index-CnJjAbkB.js"></script>
+    <script type="module" crossorigin src="./assets/index-BcwgrnxN.js"></script>
     <link rel="modulepreload" crossorigin href="./assets/three.core-DZbSONh3.js">
     <link rel="modulepreload" crossorigin href="./assets/FBXLoader-CU1Bzg_d.js">
     <link rel="modulepreload" crossorigin href="./assets/three.module-BMhU2u3G.js">
     <link rel="modulepreload" crossorigin href="./assets/three-vrm.module-DYpsdO32.js">
     <link rel="modulepreload" crossorigin href="./assets/vrc-import-xJvcoCWv.js">
-    <link rel="stylesheet" crossorigin href="./assets/index-S_Crnbz4.css">
+    <link rel="stylesheet" crossorigin href="./assets/index-B7_AWhxj.css">
   </head>
   <body>
     <div id="root">
