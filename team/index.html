@@ -395,6 +395,7 @@
   <h1 class="pixel"><span id="logo"></span>チームの様子</h1>
   <div class="pills">
     <span class="pill"><span class="dot" id="conn-dot"></span><span id="conn-text">接続中…</span></span>
+    <span class="pill" id="limit-pill" hidden><span class="dot warn"></span><span id="limit-text"></span></span>
     <span class="pill" id="pause-pill" hidden><span class="dot warn"></span>一時停止中</span>
     <span class="pill" id="hold-pill" hidden><span class="dot warn"></span>自動リリース保留中</span>
     <span class="pill" id="updated">—</span>
@@ -1086,6 +1087,10 @@
     if (seenEvents) for (const e of evs) if (!seenEvents.has(e.id)) fresh.add(e.id)
     seenEvents = new Set(evs.map((e) => e.id))
 
+    // the AI usage limit: the team rests until it resets (limits.mjs)
+    $('#limit-pill').hidden = !state.limit
+    $('#limit-pill').title = state.limit?.why || ''
+    $('#limit-text').textContent = state.limit ? `AI の利用上限でひと休み中・${state.limit.fix}` : ''
     $('#pause-pill').hidden = !state.paused
     $('#hold-pill').hidden = !state.release?.hold
     $('#conn-dot').className = `dot ${state.watching ? 'ok' : 'bad'}`
