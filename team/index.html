@@ -346,6 +346,11 @@
   .wait-flag.ticket { background: #64748b; }
   .st.ready { color: var(--ok); }
   .tcard.dim { opacity: .6; }
+  .stuck { margin: 2px 0 6px; padding: 4px 8px; border-radius: 8px; font-size: 11px; line-height: 1.45; color: var(--ink-2); background: color-mix(in srgb, var(--ink-3) 10%, var(--panel)); border-left: 3px solid var(--ink-3); }
+  .stuck.lv-stuck { background: color-mix(in srgb, var(--bad) 10%, var(--panel)); border-left-color: var(--bad); color: var(--ink); }
+  .stuck .who { font-weight: 600; margin-right: 4px; }
+  .stuck .fix { display: block; color: var(--ink-3); }
+  .stuck.lv-stuck .fix { color: var(--ink-2); }
 
   .banner { margin: 12px 20px 0; padding: 10px 14px; border-radius: 10px; background: color-mix(in srgb, var(--bad) 12%, var(--panel)); border: 1px solid color-mix(in srgb, var(--bad) 35%, var(--line)); color: var(--ink); font-size: 13px; display: none; }
   .banner.show { display: block; }
@@ -557,13 +562,21 @@
     switch (t.status) {
       case 'open': return '受付'
       case 'needs-info': return `返事待ち（${t.waiting?.label ?? 'お客様'}）`
-      case 'assigned': return on('engineer') ? (rework(t) ? '手直し中' : '作業中') : (rework(t) ? '手直し待ち' : '着手待ち')
+      case 'assigned': if (t.collab && !on('engineer')) return collabText(t)
+        return on('engineer') ? (rework(t) ? '手直し中' : '作業中') : (rework(t) ? '手直し待ち' : '着手待ち')
       case 'review': return on('reviewer') ? 'レビュー中' : 'レビュー待ち'
       case 'ready': return t.merged ? 'リリース待ち' : 'マージ待ち'
       case 'released': return t.releasedIn ? `v${t.releasedIn} で出した` : 'リリース済み'
       case 'dropped': return '見送り'
       default: return t.status
     }
+  }
+  // 協力者に出したチケットは、ローカルのエンジニアではなく協力者の PC で進む
+  function collabText(t) {
+    const w = t.collabWork
+    if (!w?.assignee) return '協力者の引き受け待ち'
+    if (w.pr === 'open') return `${w.assignee} さんの PR 確認待ち`
+    return `${w.assignee} さんが作業中`
   }
   const rework = (t) => t.history?.at(-1)?.action === 'changes'
   const COLUMNS = [
@@ -833,6 +846,16 @@
     new: 'チケットを作りました', assign: '作業に回しました', done: 'できました（レビューへ）', approve: 'レビューで承認',
     changes: '差し戻し', info: 'お客様に確認', drop: '見送り', release: 'リリースしました', collab: '協力者',
   }
+  // なぜ動いていないか・どうすれば動くか（stall.mjs）。stuck = だれかが動く必要がある、info = 仕組みが自動で進める
+  const STUCK_WHO = { owner: 'オーナー待ち', collab: '協力者待ち', team: 'チーム', customer: 'お客様待ち' }
+  // 協力者が引き受けて進めている最中（「待ち」と出すと、止まって見える）
+  const collabWorking = (t) => t.status === 'assigned' && t.stuck?.level === 'info' && t.stuck.who === 'collab' && !!t.collabWork?.assignee
+  function stuckHtml(t) {
+    const s = t.stuck
+    if (!s) return ''
+    const head = collabWorking(t) ? '作業中' : `${s.level === 'stuck' ? '止まっている' : '待ち'}・${STUCK_WHO[s.who] || s.who}`
+    return `<div class="stuck lv-${esc(s.level)}"><span class="who">${esc(head)}</span>${esc(s.why)}${s.fix ? `<span class="fix">→ ${esc(s.fix)}</span>` : ''}</div>`
+  }
   function renderTicketDetail(box) {
     const id = selected.slice(7)
     const t = state.tickets.find((x) => x.id === id)
@@ -847,7 +870,8 @@
       sprite: t.engineer && agentOf(t.engineer) ? agentSvg(t.engineer) : personSvg(),
       title: `${esc(t.id)} ${esc(t.title)} <span class="chip">${esc(statusText(t))}</span>${t.collab ? ' <span class="chip">協力者に依頼中</span>' : ''}`,
       meta: `${t.waiting ? `<b>${esc(t.waiting.kind === 'ticket' ? `${t.waiting.ticket} が入るのを待っています` : `${t.waiting.label}の返事を待っています`)}</b> ・ ` : ''}${who ? `担当: ${esc(who)} ・ ` : ''}フィードバック ${t.feedbackCount} 件 ・ 作成 ${esc(ago(t.createdAt, now))} ・ 更新 ${esc(ago(t.updatedAt, now))}`,
-      body: `${PUBLIC ? '' : `<h4>ユーザーの言葉（原文）</h4>${voices || '<pre>（つながっているフィードバックはありません）</pre>'}`}
+      body: `${t.stuck ? `<h4>${t.stuck.level === 'stuck' ? 'いま止まっている理由' : collabWorking(t) ? 'いまの様子' : 'いま待っているもの'}</h4>${stuckHtml(t)}` : ''}
+        ${PUBLIC ? '' : `<h4>ユーザーの言葉（原文）</h4>${voices || '<pre>（つながっているフィードバックはありません）</pre>'}`}
         ${t.customerLine ? `<h4>お客様から見て</h4><pre>${esc(t.customerLine)}</pre>` : ''}
         ${PUBLIC ? '<p class="note">お客様の言葉とオペレーターのメモは、公開ページには載せていません。</p>' : `<h4>オペレーターのメモ</h4><pre>${esc(t.body || '（なし）')}</pre>`}
         ${t.report ? `<h4>完了報告</h4><pre>${esc(t.report)}</pre>` : ''}
@@ -1025,7 +1049,9 @@
     if (!state) return
     const now = nowMs()
     const tickets = state.tickets || []
-    $('#ticket-count').textContent = `${tickets.filter((t) => !['released', 'dropped'].includes(t.status)).length} 件が進行中・カードをクリックすると、ユーザーの言葉が見られます`
+    const stuckN = tickets.filter((t) => t.stuck?.level === 'stuck')
+    const byWho = Object.entries(stuckN.reduce((m, t) => ((m[t.stuck.who] = (m[t.stuck.who] || 0) + 1), m), {})).map(([w, n]) => `${STUCK_WHO[w] || w} ${n}`).join('・')
+    $('#ticket-count').textContent = `${tickets.filter((t) => !['released', 'dropped'].includes(t.status)).length} 件が進行中${stuckN.length ? `（うち止まっている ${stuckN.length} 件: ${byWho}）` : ''}・カードをクリックすると、ユーザーの言葉と止まっている理由が見られます`
     // 描き直しでフォーカスが外れないように、フォーカスのあったカード（か開閉の見出し）を覚えて戻す
     const kb = $('#kanban')
     const focused = kb.contains(document.activeElement) ? (document.activeElement.dataset.ticket ?? (document.activeElement.classList.contains('col-toggle') ? '__toggle' : null)) : null
@@ -1043,6 +1069,7 @@
           return `<div class="tcard${['released', 'dropped'].includes(t.status) ? ' dim' : ''}${selected === 'ticket:' + t.id ? ' sel' : ''}" tabindex="0" role="button" data-ticket="${esc(t.id)}">
             <div class="top"><span class="id">${esc(t.id)}</span>${t.waiting ? `<span class="wait-flag ${esc(t.waiting.kind)}">${esc(t.waiting.kind === 'ticket' ? `${t.waiting.ticket} 待ち` : `${t.waiting.label}の返事待ち`)}</span>` : ''}${t.feedbackCount ? `<span>フィードバック ${t.feedbackCount} 件</span>` : ''}${t.collab ? '<span class="chip">協力者</span>' : ''}</div>
             <div class="ttl">${esc(t.title)}</div>
+            ${stuckHtml(t)}
             <div class="bottom">${who ? `<span class="mini">${agentOf(who) ? agentSvg(who) : clawd('#c9c2b8', '')}</span>${esc(who)}` : ''}
               <span class="st ${esc(cls)}">${esc(st)}</span><span>${esc(ago(t.updatedAt, now))}</span></div></div>`
         }).join('') : ''}</div>`
