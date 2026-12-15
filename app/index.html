@@ -2,18 +2,58 @@
 <html lang="ja">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
+    <!-- no maximum-scale / user-scalable=no (T-411): the page may be pinched bigger; where, no-zoom.ts says -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
     <script>
-      // T-1427: the newer iOS on the home screen takes resizes-content to shrink the page itself, by the keyboard and,
-      // with no keyboard, by the status bar's room too (the page 812 tall on an 874 screen, the band below it blank).
-      // An iPhone / iPad goes back to the page as tall as the screen, only the visible part shrinking with the keyboard
-      // (pwa.ts follows that). Before anything is laid out; Android keeps resizes-content.
+      // T-411 / T-1427: interactive-widget=resizes-content (the keyboard makes the page itself shorter, so nothing has to
+      // be moved out from under it) stays on phones, in a browser tab and on Android's home screen. It comes off, before
+      // anything is laid out:
+      // - on an iPhone's / iPad's home screen (navigator.standalone is true only there): iOS shrank the page by the
+      //   status bar's room too, with no keyboard up (the page 812 tall on an 874 screen, the band below it blank);
+      // - on a tablet: the shorter window would go from the side-by-side layout (wide.ts) to the narrow one, and the
+      //   field being typed in would be lost with it.
+      // There only the visible part shrinks. pwa.ts follows the visible part either way, so the two never add up.
       ;(function () {
-        var ua = navigator.userAgent
-        if (!/iP(hone|od|ad)/.test(ua) && !(ua.indexOf('Macintosh') >= 0 && navigator.maxTouchPoints > 1)) return
+        if (navigator.standalone !== true && Math.min(screen.width, screen.height) < 600) return
         var m = document.querySelector('meta[name="viewport"]')
         if (m) m.setAttribute('content', m.getAttribute('content').replace(/,\s*interactive-widget=[\w-]+/, ''))
       })()
+    </script>
+    <script>
+      // T-411: the chosen light / dark before anything is drawn (theme.ts does the same once the app runs), so a dark
+      // app doesn't open with a white flash.
+      ;(function () {
+        var t = 'system'
+        try {
+          t = JSON.parse(localStorage.getItem('dcneo-settings-v1') || '{}').theme || 'system'
+        } catch (e) {}
+        if (t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.setAttribute('data-theme', 'dark')
+      })()
+      // The app not starting at all (a browser too old to read it, the files not coming): said in words, not a blank
+      // screen. Only while the logo is still there (main.tsx takes it away). Old syntax only in here.
+      function bootFailed() {
+        var b = document.getElementById('boot')
+        if (!b || b.getAttribute('data-failed')) return
+        b.setAttribute('data-failed', '1')
+        var p = document.createElement('div')
+        p.textContent = 'アプリを開けませんでした。通信を確かめて、もう一度開いてください。続くときは、スマホやブラウザを新しくすると開けることがあります。'
+        var r = document.createElement('button')
+        r.className = 'm-btn primary'
+        r.textContent = 'もう一度開く'
+        r.onclick = function () {
+          location.reload()
+        }
+        b.appendChild(p)
+        b.appendChild(r)
+      }
+      window.addEventListener(
+        'error',
+        function (e) {
+          var t = e.target
+          if (!t || t === window || t.tagName === 'SCRIPT') setTimeout(bootFailed, 0)
+        },
+        true
+      )
     </script>
     <title>DesktopChat Neo</title>
     <meta name="theme-color" content="#fdfcff" media="(prefers-color-scheme: light)" />
@@ -31,15 +71,20 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="format-detection" content="telephone=no" />
     <meta name="robots" content="noindex" />
-    <script type="module" crossorigin src="./assets/index-CaOlSbX-.js"></script>
+    <script type="module" crossorigin src="./assets/index-CnJjAbkB.js"></script>
     <link rel="modulepreload" crossorigin href="./assets/three.core-DZbSONh3.js">
     <link rel="modulepreload" crossorigin href="./assets/FBXLoader-CU1Bzg_d.js">
     <link rel="modulepreload" crossorigin href="./assets/three.module-BMhU2u3G.js">
     <link rel="modulepreload" crossorigin href="./assets/three-vrm.module-DYpsdO32.js">
     <link rel="modulepreload" crossorigin href="./assets/vrc-import-xJvcoCWv.js">
-    <link rel="stylesheet" crossorigin href="./assets/index-BlHx799I.css">
+    <link rel="stylesheet" crossorigin href="./assets/index-S_Crnbz4.css">
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div id="boot" class="m-boot"><img src="./icon-256.png" alt="" /></div>
+    </div>
+    <script nomodule>
+      bootFailed()
+    </script>
   </body>
 </html>
