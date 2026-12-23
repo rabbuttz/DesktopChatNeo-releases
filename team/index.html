@@ -494,7 +494,7 @@
     release: { colors: ['#e0a03a'], acc: 'vest' },
   }
   const ROLE_LABEL = { pm: 'AI PM', operator: 'AIオペレーター', engineer: 'AIエンジニア', reviewer: 'AIレビュアー', release: '自動リリース' }
-  const MODEL_NAME = { opus: 'Opus', sonnet: 'Sonnet', haiku: 'Haiku', 'gemini-4-neon': 'Gemini Neon' }
+  const MODEL_NAME = { opus: 'Opus', sonnet: 'Sonnet', haiku: 'Haiku' }
   const RELEASE = '__release'
 
   const r = (x, y, w, h, fill, cls = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"${cls ? ` class="${cls}"` : ''}/>`
@@ -587,7 +587,6 @@
       case 'open': return '受付'
       case 'needs-info': return `返事待ち（${t.waiting?.label ?? 'お客様'}）`
       case 'assigned': if (t.collab && !on('engineer')) return collabText(t)
-        if (on('pm')) return 'PMが方針を検討中'
         return on('engineer') ? (rework(t) ? '手直し中' : '作業中') : (rework(t) ? '手直し待ち' : '着手待ち')
       case 'review': return on('reviewer') ? 'レビュー中' : 'レビュー待ち'
       case 'ready': return t.merged ? 'リリース待ち' : 'マージ待ち'
@@ -617,7 +616,7 @@
 
   // What an agent is doing, in words.
   function describe(a) {
-    if (a.role === 'pm') return a.ticket ? `${a.ticket} の方針を検討中` : 'ボードを整理中'
+    if (a.role === 'pm') return 'ボードを整理中'
     if (a.role === 'operator') return a.feedbackIds?.length ? `フィードバック ${a.feedbackIds.length} 件に対応中` : 'フィードバックを確認中'
     const tk = state.tickets.find((x) => x.id === a.ticket)
     const name = `${a.ticket ?? ''}${tk ? `「${tk.title}」` : ''}`
@@ -838,7 +837,7 @@
     const now = nowMs()
     fillDetail(box, a.name, {
       sprite: agentSvg(a.name),
-      title: `${esc(a.name)} <span class="chip">${esc(a.specialty ?? ROLE_LABEL[a.role])}</span> <span class="chip">${esc([MODEL_NAME[a.model] ?? a.model, a.effort].filter(Boolean).join(' / '))}</span>`,
+      title: `${esc(a.name)} <span class="chip">${esc(ROLE_LABEL[a.role])}</span> <span class="chip">${esc(MODEL_NAME[a.model] ?? a.model ?? '')}</span>`,
       meta: `${a.busy ? `いま: ${esc(describe(a))}（${esc(elapsed(a.startedAt, now))}）` : 'いまは待機中'}${
         a.lastRunAt ? ` ・ 前回の起動: ${esc(ago(a.lastRunAt, now))}${a.lastExit ? `（${esc(a.lastExit)}）` : ''}` : ''}`,
       body: `<pre>${a.lastResult ? esc(a.lastResult) : PUBLIC && a.role === 'operator' ? 'お客様とのやりとりなので、公開ページには載せていません' : 'まだ報告はありません'}</pre>`,
@@ -1193,15 +1192,15 @@
       $('#error').textContent=e.message==='forbidden'?'オーナー専用です。':'ログインできません。入力内容と接続を確認してください。'
     }finally{$('#submit').disabled=false}
   }
-  const stages={waiting:'ビルド結果待ち',upload:'ファイル転送中',received:'受け取り済み・署名待ち',signing:'検証・署名・公開中',published:'配布中',retry:'公開を再試行予定',failed:'公開停止',unknown:'取得できません'}
+  const stages={waiting:'ビルド結果待ち',preparing:'環境を準備中',compiling:'ビルド中',checking:'両CPUの動作対象を確認中',buildFailed:'ビルド失敗',upload:'ファイル転送中',received:'受け取り済み・署名待ち',signing:'検証・署名・公開中',published:'配布中',retry:'公開を再試行予定',failed:'公開停止',unknown:'取得できません'}
   function apply(data){
     state=data
     receivedAt=Date.now()
     banner.className='banner'
     const m=data.mac||{stage:'unknown'}
-    const step={waiting:1,upload:2,received:3,signing:3,published:4,retry:3,failed:3}[m.stage]||0
+    const step={waiting:1,preparing:1,compiling:1,checking:1,buildFailed:1,upload:2,received:3,signing:3,published:4,retry:3,failed:3}[m.stage]||0
     $('#mac-version').textContent=m.version?'Mac 版  v'+m.version:'Mac 版'
-    $('#mac-stage').textContent=stages[m.stage]
+    $('#mac-stage').textContent=stages[m.stage]+(m.since?'（'+hhmm(m.since)+'～）':'')
     $('#mac-note').textContent=(m.available?'自動更新  v'+m.available+'  ・  ':'')+'Intel / Apple Silicon  ・  '+hhmm(data.now)+' 確認'
     for(const [i,el] of [...document.querySelectorAll('#steps span')].entries())el.className=i+1<step||step===4?'done':i+1===step?'current':''
     document.body.classList.toggle('locked',locked())
@@ -1220,7 +1219,6 @@
     }
   }
   addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
-
 
   // ───────── wiring ─────────
   for (const b of document.querySelectorAll('.tabs button')) {
