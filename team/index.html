@@ -3,7 +3,6 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="lt-state-src" content="https://api.github.com/gists/a3bec0545408b227a994a2055d098df2">
 <title>チームの様子</title>
 <style>
   :root {
@@ -388,9 +387,26 @@
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; }
   }
-</style>
+
+ #mac {margin:12px auto 0;padding:14px 18px;max-width:1320px;width:calc(100% - 32px);font-size:14px}
+ #mac-stage{color:var(--accent);margin:0 14px}
+ #mac-note{color:var(--ink-2);font-size:12px;display:inline-block}
+ #steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px;color:var(--ink-2);font-size:12px}
+ #steps span{border-top:5px solid var(--line);padding-top:6px}
+ #steps .done{border-color:#559777} #steps .current{border-color:var(--accent);font-weight:bold}
+ #account, #login button{cursor:pointer;color:var(--ink)}
+ #login{border:1px solid var(--line);background:var(--panel);border-radius:16px;color:var(--ink);width:min(390px,92vw);padding:24px}
+ #login::backdrop{background:#15130fcc}
+ #login h2{font-size:18px;margin:0 0 16px}
+ #login input{width:100%;font:inherit;border:1px solid var(--line);padding:10px;border-radius:8px;background:var(--panel-2);color:inherit;margin:6px 0 14px}
+ #login button{padding:9px 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel-2)}
+ #login #submit{background:#994529;color:white}
+ #error{color:var(--accent)}
+ .locked #feed .tabs,.locked #feed-list{display:none}
+ #private-note{display:none}.locked #private-note{display:block;padding:16px;line-height:1.8;color:var(--ink-2)}
+ </style>
 </head>
-<body>
+<body class="locked">
 <header>
   <h1 class="pixel"><span id="logo"></span>チームの様子</h1>
   <div class="pills">
@@ -399,14 +415,21 @@
     <span class="pill" id="pause-pill" hidden><span class="dot warn"></span>一時停止中</span>
     <span class="pill" id="hold-pill" hidden><span class="dot warn"></span>自動リリース保留中</span>
     <span class="pill" id="updated">—</span>
-    <button class="pill" id="theme-btn" type="button" aria-label="表示の明るさを切り替え">◐</button>
+    <button class="pill" id="account" type="button">オーナーログイン</button><button class="pill" id="theme-btn" type="button" aria-label="表示の明るさを切り替え">◐</button>
   </div>
 </header>
 <div class="banner" id="banner"></div>
 
-<main>
+<section class="card" id="mac" aria-live="polite">
+ <strong id="mac-version">Mac 版</strong><b id="mac-stage">確認中…</b><span id="mac-note"></span>
+ <div id="steps"><span>1　ビルド</span><span>2　転送</span><span>3　検証・署名</span><span>4　配布</span></div></section>
+ <dialog id="login"><form id="credentials"><h2>DesktopChat Neo オーナー専用</h2>
+ <label>ユーザー名またはメールアドレス<input name="login" autocomplete="username" required></label>
+ <label>パスワード<input type="password" name="password" autocomplete="current-password" required></label>
+ <div id="error" role="alert"></div><button id="submit">ログイン</button> <button type="button" id="cancel">閉じる</button></form></dialog>
+ <main>
   <section class="card" id="office" aria-label="オフィス">
-    <h2 class="pixel">オフィス <small>キャラをクリックすると、最後の報告が見られます</small></h2>
+    <h2 class="pixel">オフィス <small>報告の閲覧はオーナー専用です</small></h2>
     <div class="rooms" id="rooms">
       <div class="room" id="room-cust">
         <div class="room-title pixel"><span class="rt">お客様</span></div>
@@ -451,7 +474,7 @@
       <button type="button" role="tab" aria-selected="false" data-tab="log">ボードの記録</button>
       <button type="button" role="tab" aria-selected="false" data-tab="runs">実行の記録</button>
     </div>
-    <ul id="feed-list"></ul>
+    <p id="private-note">カードの内容とチームのやりとりはオーナー専用です。</p><ul id="feed-list"></ul>
   </section>
 
   <section class="card" id="board" aria-label="チケット">
@@ -471,7 +494,7 @@
     release: { colors: ['#e0a03a'], acc: 'vest' },
   }
   const ROLE_LABEL = { pm: 'AI PM', operator: 'AIオペレーター', engineer: 'AIエンジニア', reviewer: 'AIレビュアー', release: '自動リリース' }
-  const MODEL_NAME = { opus: 'Opus', sonnet: 'Sonnet', haiku: 'Haiku' }
+  const MODEL_NAME = { opus: 'Opus', sonnet: 'Sonnet', haiku: 'Haiku', 'gemini-4-neon': 'Gemini Neon' }
   const RELEASE = '__release'
 
   const r = (x, y, w, h, fill, cls = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"${cls ? ` class="${cls}"` : ''}/>`
@@ -564,6 +587,7 @@
       case 'open': return '受付'
       case 'needs-info': return `返事待ち（${t.waiting?.label ?? 'お客様'}）`
       case 'assigned': if (t.collab && !on('engineer')) return collabText(t)
+        if (on('pm')) return 'PMが方針を検討中'
         return on('engineer') ? (rework(t) ? '手直し中' : '作業中') : (rework(t) ? '手直し待ち' : '着手待ち')
       case 'review': return on('reviewer') ? 'レビュー中' : 'レビュー待ち'
       case 'ready': return t.merged ? 'リリース待ち' : 'マージ待ち'
@@ -593,7 +617,7 @@
 
   // What an agent is doing, in words.
   function describe(a) {
-    if (a.role === 'pm') return 'ボードを整理中'
+    if (a.role === 'pm') return a.ticket ? `${a.ticket} の方針を検討中` : 'ボードを整理中'
     if (a.role === 'operator') return a.feedbackIds?.length ? `フィードバック ${a.feedbackIds.length} 件に対応中` : 'フィードバックを確認中'
     const tk = state.tickets.find((x) => x.id === a.ticket)
     const name = `${a.ticket ?? ''}${tk ? `「${tk.title}」` : ''}`
@@ -716,7 +740,7 @@
   let receivedAt = 0
   // 公開ページ: <meta name="lt-state-src"> の Gist を読む（publish.mjs page で埋める）。時刻は見ている人の時計
   const SRC = document.querySelector('meta[name="lt-state-src"]')?.content || null
-  const PUBLIC = !!SRC
+  const PUBLIC = true
   const STALE_MS = 15 * 60_000
   const nowMs = () => PUBLIC ? Date.now() : Date.parse(state.now) + (Date.now() - receivedAt)
   let seenEvents = null
@@ -765,7 +789,7 @@
     }
   }
 
-  function select(key) {
+  function select(key) { if(locked())return ask();
     selected = selected === key ? null : key
     renderDetail()
     renderBoard()
@@ -814,7 +838,7 @@
     const now = nowMs()
     fillDetail(box, a.name, {
       sprite: agentSvg(a.name),
-      title: `${esc(a.name)} <span class="chip">${esc(ROLE_LABEL[a.role])}</span> <span class="chip">${esc(MODEL_NAME[a.model] ?? a.model ?? '')}</span>`,
+      title: `${esc(a.name)} <span class="chip">${esc(a.specialty ?? ROLE_LABEL[a.role])}</span> <span class="chip">${esc([MODEL_NAME[a.model] ?? a.model, a.effort].filter(Boolean).join(' / '))}</span>`,
       meta: `${a.busy ? `いま: ${esc(describe(a))}（${esc(elapsed(a.startedAt, now))}）` : 'いまは待機中'}${
         a.lastRunAt ? ` ・ 前回の起動: ${esc(ago(a.lastRunAt, now))}${a.lastExit ? `（${esc(a.lastExit)}）` : ''}` : ''}`,
       body: `<pre>${a.lastResult ? esc(a.lastResult) : PUBLIC && a.role === 'operator' ? 'お客様とのやりとりなので、公開ページには載せていません' : 'まだ報告はありません'}</pre>`,
@@ -1052,7 +1076,7 @@
     const tickets = state.tickets || []
     const stuckN = tickets.filter((t) => t.stuck?.level === 'stuck')
     const byWho = Object.entries(stuckN.reduce((m, t) => ((m[t.stuck.who] = (m[t.stuck.who] || 0) + 1), m), {})).map(([w, n]) => `${STUCK_WHO[w] || w} ${n}`).join('・')
-    $('#ticket-count').textContent = `${tickets.filter((t) => !['released', 'dropped'].includes(t.status)).length} 件が進行中${stuckN.length ? `（うち止まっている ${stuckN.length} 件: ${byWho}）` : ''}・カードをクリックすると、ユーザーの言葉と止まっている理由が見られます`
+    $('#ticket-count').textContent = `${tickets.filter((t) => !['released', 'dropped'].includes(t.status)).length} 件が進行中${stuckN.length ? `（うち止まっている ${stuckN.length} 件: ${byWho}）` : ''}・カード詳細はオーナー専用です`
     // 描き直しでフォーカスが外れないように、フォーカスのあったカード（か開閉の見出し）を覚えて戻す
     const kb = $('#kanban')
     const focused = kb.contains(document.activeElement) ? (document.activeElement.dataset.ticket ?? (document.activeElement.classList.contains('col-toggle') ? '__toggle' : null)) : null
@@ -1113,37 +1137,90 @@
 
   // ───────── data ─────────
   const banner = $('#banner')
-  async function poll() {
-    try {
-      const res = await fetch(SRC || '/api/state', { cache: 'no-store', headers: SRC ? { Accept: 'application/vnd.github+json' } : {} })
-      if (!res.ok) {
-        const text = (await res.text().catch(() => '')).trim().slice(0, 300)
-        const err = new Error(`HTTP ${res.status}${text ? `: ${text}` : ''}`)
-        err.server = true
-        throw err
-      }
-      let data = await res.json()
-      // Gist の API の返事: ファイルの中身（大きくて切られていれば raw_url から）
-      if (data && data.files) {
-        const f = data.files['team-status.json'] || Object.values(data.files)[0]
-        data = JSON.parse(f.truncated ? await (await fetch(f.raw_url, { cache: 'no-store' })).text() : f.content)
-      }
-      if (!data || !Array.isArray(data.agents)) throw new Error('まだ公開されていません')
-      state = data
-      receivedAt = Date.now()
-      banner.className = 'banner'
-      render()
-    } catch (e) {
-      banner.className = 'banner show'
-      banner.textContent = PUBLIC
-        ? `チームの様子を読み込めませんでした（${e.message}）。しばらくしてからもう一度開いてください。`
-        : e.server
-        ? `状態を読み込めませんでした（${e.message}）。状態フォルダのファイル（board.json など）を確かめてください。`
-        : `状態を読み込めませんでした（${e.message}）。live-tuning dashboard が動いているか確かめてください。`
-      $('#conn-dot').className = 'dot bad'
-      $('#conn-text').textContent = '接続できません'
+  const api='https://bnsugwjuvfhuxljnwkzn.supabase.co'
+  const apikey='sb_publishable_yUcD54yAY5IosL_9LjunfQ_CfWxmiUI'
+  const dialog=$('#login'), form=$('#credentials'), button=$('#account')
+  let session=null, generation=0, expiry
+  const locked=()=>!session
+  const ask=()=>{if(!dialog.open)dialog.showModal()}
+  const authHeaders=token=>token?{apikey,Authorization:'Bearer '+token}:{apikey}
+  async function read(token){
+    const audience=token?'owner':'public'
+    const res=await fetch(api+'/rest/v1/dcn_team_snapshots?select=payload&audience=eq.'+audience,{cache:'no-store',headers:authHeaders(token)})
+    if(!res.ok)throw Error(String(res.status))
+    const [row]=await res.json()
+    if(!row)throw Error('forbidden')
+    const bin=Uint8Array.from(atob(row.payload),c=>c.charCodeAt(0))
+    return new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).json()
+  }
+  function revoke(token){
+    if(token)fetch(api+'/auth/v1/logout?scope=local',{method:'POST',headers:authHeaders(token),keepalive:true}).catch(()=>{})
+  }
+  function logout(){
+    generation++
+    revoke(session)
+    session=null
+    clearTimeout(expiry)
+    location.reload()
+  }
+  button.onclick=()=>session?logout():ask()
+  $('#cancel').onclick=()=>dialog.close()
+  dialog.onclose=()=>{form.reset();$('#error').textContent=''}
+  form.onsubmit=async e=>{
+    e.preventDefault()
+    const id=form.elements.login.value.trim()
+    const email=id.includes('@')?id:id.toLowerCase()+'@users.desktopchat.app'
+    const password=form.elements.password.value
+    form.elements.password.value=''
+    $('#submit').disabled=true
+    let token
+    try{
+      const res=await fetch(api+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey,'Content-Type':'application/json'},body:JSON.stringify({email,password})})
+      if(!res.ok)throw Error('login')
+      const auth=await res.json()
+      token=auth.access_token
+      if(!token)throw Error('login')
+      const data=await read(token)
+      if(!dialog.open){revoke(token);return}
+      generation++
+      session=token
+      expiry=setTimeout(logout,Math.min(3600,auth.expires_in||3600)*1000)
+      button.textContent='ログアウト'
+      dialog.close()
+      apply(data)
+    }catch(e){
+      revoke(token)
+      $('#error').textContent=e.message==='forbidden'?'オーナー専用です。':'ログインできません。入力内容と接続を確認してください。'
+    }finally{$('#submit').disabled=false}
+  }
+  const stages={waiting:'ビルド結果待ち',upload:'ファイル転送中',received:'受け取り済み・署名待ち',signing:'検証・署名・公開中',published:'配布中',retry:'公開を再試行予定',failed:'公開停止',unknown:'取得できません'}
+  function apply(data){
+    state=data
+    receivedAt=Date.now()
+    banner.className='banner'
+    const m=data.mac||{stage:'unknown'}
+    const step={waiting:1,upload:2,received:3,signing:3,published:4,retry:3,failed:3}[m.stage]||0
+    $('#mac-version').textContent=m.version?'Mac 版  v'+m.version:'Mac 版'
+    $('#mac-stage').textContent=stages[m.stage]
+    $('#mac-note').textContent=(m.available?'自動更新  v'+m.available+'  ・  ':'')+'Intel / Apple Silicon  ・  '+hhmm(data.now)+' 確認'
+    for(const [i,el] of [...document.querySelectorAll('#steps span')].entries())el.className=i+1<step||step===4?'done':i+1===step?'current':''
+    document.body.classList.toggle('locked',locked())
+    render()
+  }
+  async function poll(){
+    const seq=++generation
+    try{
+      const data=await read(session)
+      if(seq===generation)apply(data)
+    }catch(e){
+      if(seq!==generation)return
+      if(session && ['401','403','forbidden'].includes(e.message))return logout()
+      banner.className='banner show'
+      banner.textContent='更新できませんでした。次の確認時に再試行します。'
     }
   }
+  addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+
 
   // ───────── wiring ─────────
   for (const b of document.querySelectorAll('.tabs button')) {
