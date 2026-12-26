@@ -674,6 +674,7 @@
         return on('engineer') ? (rework(t) ? '手直し中' : '作業中') : (rework(t) ? '手直し待ち' : '着手待ち')
       case 'review': return on('reviewer') ? 'レビュー中' : 'レビュー待ち'
       case 'ready': return t.merged ? 'リリース待ち' : 'マージ待ち'
+      case 'completed': return '回答・調査完了'
       case 'released': return t.releasedIn ? `v${t.releasedIn} で出した` : 'リリース済み'
       case 'dropped': return '見送り'
       default: return t.status
@@ -693,7 +694,7 @@
     { title: '作業中', st: ['assigned'] },
     { title: 'レビュー', st: ['review'] },
     { title: 'リリース待ち', st: ['ready'] },
-    { title: '完了', st: ['released', 'dropped'], collapsible: true },
+    { title: '完了', st: ['released', 'completed', 'dropped'], collapsible: true },
   ]
   // 完了欄の開閉。innerHTML は描き直すたびに作り直されるので、状態は DOM ではなくここに持つ（保存はしない）。
   let doneOpen = false
@@ -1159,7 +1160,7 @@
     const tickets = state.tickets || []
     const stuckN = tickets.filter((t) => t.stuck?.level === 'stuck')
     const byWho = Object.entries(stuckN.reduce((m, t) => ((m[t.stuck.who] = (m[t.stuck.who] || 0) + 1), m), {})).map(([w, n]) => `${STUCK_WHO[w] || w} ${n}`).join('・')
-    $('#ticket-count').textContent = `${tickets.filter((t) => !['released', 'dropped'].includes(t.status)).length} 件が進行中${stuckN.length ? `（うち止まっている ${stuckN.length} 件: ${byWho}）` : ''}・カード詳細はオーナー専用です`
+    $('#ticket-count').textContent = `${tickets.filter((t) => !['released', 'completed', 'dropped'].includes(t.status)).length} 件が進行中${stuckN.length ? `（うち止まっている ${stuckN.length} 件: ${byWho}）` : ''}・カード詳細はオーナー専用です`
     // 描き直しでフォーカスが外れないように、フォーカスのあったカード（か開閉の見出し）を覚えて戻す
     const kb = $('#kanban')
     const focused = kb.contains(document.activeElement) ? (document.activeElement.dataset.ticket ?? (document.activeElement.classList.contains('col-toggle') ? '__toggle' : null)) : null
@@ -1174,7 +1175,7 @@
           const who = t.status === 'review' ? t.reviewer : t.engineer
           const st = statusText(t)
           const cls = t.status === 'assigned' && rework(t) ? 'rework' : t.status
-          return `<div class="tcard${['released', 'dropped'].includes(t.status) ? ' dim' : ''}${selected === 'ticket:' + t.id ? ' sel' : ''}" tabindex="0" role="button" data-ticket="${esc(t.id)}">
+          return `<div class="tcard${['released', 'completed', 'dropped'].includes(t.status) ? ' dim' : ''}${selected === 'ticket:' + t.id ? ' sel' : ''}" tabindex="0" role="button" data-ticket="${esc(t.id)}">
             <div class="top"><span class="id">${esc(t.id)}</span>${t.waiting ? `<span class="wait-flag ${esc(t.waiting.kind)}">${esc(t.waiting.kind === 'ticket' ? `${t.waiting.ticket} 待ち` : `${t.waiting.label}の返事待ち`)}</span>` : ''}${t.feedbackCount ? `<span>フィードバック ${t.feedbackCount} 件</span>` : ''}${t.collab ? '<span class="chip">協力者</span>' : ''}</div>
             <div class="ttl">${esc(t.title)}</div>
             ${stuckHtml(t)}
