@@ -404,6 +404,60 @@
  #error{color:var(--accent)}
  .locked #feed .tabs,.locked #feed-list{display:none}
  #private-note{display:none}.locked #private-note{display:block;padding:16px;line-height:1.8;color:var(--ink-2)}
+   .locked #requests { display: none; }
+  #requests {
+    margin: 12px auto 0; max-width: 1320px; width: calc(100% - 32px); padding: 14px 18px;
+    --signal: #95442a;
+  }
+  :root[data-theme="dark"] #requests { --signal: #ffa78a; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) #requests { --signal: #ffa78a; }
+  }
+  .requests-head, .requests-filters, .requests-footer, #requests-title {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+  }
+  #requests-title { font-size: 17px; font-weight: 600; margin: 0; }
+  #requests-title svg { color: var(--signal); }
+  #requests-count { font-weight: 600; color: var(--signal); }
+  #requests-count:empty { display: none; }
+  .requests-filters { margin-left: auto; gap: 6px; }
+  #requests select, #requests button {
+    border: 1px solid var(--line); color: inherit; background: var(--panel);
+    padding: 6px 9px; border-radius: 8px; font: inherit; font-size: 13px; min-height: 34px; cursor: pointer;
+  }
+  #requests button { background: var(--panel-2); font-weight: 600; }
+  #requests :is(button, select):hover { border-color: var(--accent); }
+  #requests :focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+  #requests button:disabled { cursor: wait; opacity: .65; }
+  #requests-info, .requests-private, .requests-footer, #requests-list small, #requests time {
+    font-size: 12px; color: var(--ink-2);
+  }
+  #requests-info { margin: 6px 0 10px; }
+  #requests-list { list-style: none; margin: 0; padding: 0; }
+  #requests-list li {
+    display: grid; align-items: center; grid-template-columns: 2em 1fr 10em 6em 5em 7em;
+    gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums;
+  }
+  #requests-list .req-title { overflow-wrap: anywhere; font-weight: 600; }
+  #requests-list .req-people { font-weight: 600; color: var(--signal); }
+  #requests-list :is(.req-people, .req-count, time) { text-align: right; }
+  .requests-footer { justify-content: space-between; }
+  #requests-list:not(:empty) + .requests-footer { border-top: 1px solid var(--line); padding-top: 10px; }
+  #requests-status[data-error] { color: var(--signal); }
+  @media (max-width: 900px) {
+    .requests-filters { width: 100%; margin-top: 4px; }
+    #requests-list li { grid-template-columns: 1.6em 1fr 7em 5em 4em 5em; }
+  }
+  @media (max-width: 660px) {
+    #requests { padding: 12px; }
+    .requests-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #requests select, #requests button { min-width: 0; min-height: 40px; }
+    #requests-list li { grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px 10px; }
+    #requests-list .req-rank { display: none; }
+    #requests-list .req-title { grid-column: 1 / 4; }
+    #requests-list time { grid-column: 1 / 4; text-align: left; }
+  }
+
  </style>
 </head>
 <body class="locked">
@@ -427,6 +481,36 @@
  <label>ユーザー名またはメールアドレス<input name="login" autocomplete="username" required></label>
  <label>パスワード<input type="password" name="password" autocomplete="current-password" required></label>
  <div id="error" role="alert"></div><button id="submit">ログイン</button> <button type="button" id="cancel">閉じる</button></form></dialog>
+ <section class="card" id="requests" aria-labelledby="requests-title" hidden>
+  <div class="requests-head">
+    <h2 id="requests-title" class="pixel"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 3v-3a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/><path d="M7 9h9M7 13h6"/></svg>会話からの機能要望</h2>
+    <span id="requests-count" class="pill"></span>
+    <span class="requests-private">オーナー専用</span>
+    <div class="requests-filters">
+      <select id="requests-range" aria-label="集計期間">
+        <option value="7">直近7日間</option>
+        <option value="1">直近24時間</option>
+      </select>
+      <select id="requests-kind" aria-label="会話の種類">
+        <option value="all">すべての会話</option>
+        <option value="text">チャット</option>
+        <option value="transcript">文字起こし</option>
+      </select>
+      <select id="requests-sort" aria-label="要望の並び順">
+        <option value="people">希望者が多い順</option>
+        <option value="recent">新着順</option>
+      </select>
+      <button id="requests-refresh" type="button">再集計</button>
+    </div>
+  </div>
+  <p id="requests-info">参加中のサーバーから自動で拾った候補です。DMは含みません。チケットには自動登録されません。</p>
+  <ol id="requests-list"></ol>
+  <div class="requests-footer">
+    <span role="status" id="requests-status"></span>
+    <button id="requests-more" type="button" aria-expanded="false" aria-controls="requests-list" hidden>すべて見る</button>
+  </div>
+</section>
+
  <main>
   <section class="card" id="office" aria-label="オフィス">
     <h2 class="pixel">オフィス <small>報告の閲覧はオーナー専用です</small></h2>
@@ -1136,6 +1220,281 @@
 
   // ───────── data ─────────
   const banner = $('#banner')
+// Included in the owner's team page. No chat rows or session data are written to a snapshot or to storage.
+// Each matched sentence becomes a short candidate, never a command to the team.
+const DAY = 86_400_000
+const REQUEST_DAYS = 7
+const REQUEST_LIMIT = 600
+const REQUEST_BATCH = 40
+const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
+
+// Broad prefilter for PostgREST. Do the more selective checks on the already authorised device.
+const HINTS = ['ほし', '欲し', 'ホシ', 'たらいい', 'たら良い', 'たら*しい', 'たら便利', 'たら助か', 'たら最高', 'たらな',
+  'たら面白', 'たら楽し', 'ればいい', 'れば*しい', 'れば便利', 'あると', 'できると', '出来ると',
+  'したい', 'えたい', 'りたい', 'けたい', 'せたい', 'れたい', 'たいです', 'できないかな',
+  '要望', '希望', 'リクエスト', 'お願い', '実装', '追加', 'ください', '下さい', 'ませんか', 'ようにして']
+// A product context or explicit feature request keeps everyday wishes out of the list.
+const PRODUCT = /デスクトップチャット|DesktopChat|デスクチャ|DCN|アプリ|機能|設定|ボタン|モード|メニュー|ショートカット|キー割り当て|キー設定|コマンド|\bUI\b|通知|ミュート|マイク|音声|音量|入室|退室|通話|着信|イヤホン|効果音|読み上げ|字幕|文字起こし|文字おこし|ノイズ除去|ボイスチェンジャー|チャット|メッセージ|\bDM\b|メンション|リアクション|スタンプ|吹き出し|ふきだし|フキダシ|アバター|VRM|表情|トラッキング|画面共有|配信画面|ウィンドウ|ドック|サーバー|フレンド|プロフィール|ログイン|ワールド|3D空間|2D画面|ポータル|ピン(?:留|止|ど)め|キーバインド|ダークモード|スマホ版|PC版|Mac版|ブラウザ版|スマホでも|実装/i
+const NEGATIVE = /いらない|要らない|不要|取り消し|取り下げ|やっぱり?なし|しなくていい|ほしくない|欲しくない|[ほ欲]しいわけじゃ|もうある|すでにある|既にある|実装済|対応済|できるようになった[よね]|できました|解決した|要望はない/
+const PRIVATE = /https?:|www\.|[@\\<>]|\p{Cf}|(?:[a-z]:|\/(?:home|Users|var|tmp))\/|(?:\d[- ]?){7}|[a-z0-9_-]{22}|(?:パスワード|電話番号|住所|招待コード|メールアドレス)\s*(?:は|[:=])|(?:さん|ちゃん|くん|君)(?:が|の|に|へ|も|は|と|、|曰く)/iu
+const PREFIX = /^(?:【|\[)?(?:機能)?(?:要望|リクエスト|希望)(?:です)?[】\]:、 ]+/
+const WISH = /(?:ほしい|欲しい|ホシイ|希望(?:します)?|要望|お願い(?:します|したい)?|ください|下さい|ませんか|できないかな|(?:追加|実装|ように)して|[しえりけせれ]たい|を(?:追加|実装))$/
+const WOULD = /(?:たら|れば|あると|できると|出来ると)(?:いい|良い|嬉しい|うれしい|便利|助かる|最高|面白そう|楽しそう)(?:のに)?$/
+
+function requestTitle(sentence) {
+  if (sentence.length > 140) return null
+  const line = sentence.normalize('NFKC').replace(/\s+/g, ' ').trim()
+    .replace(/^(?:(?:あの|えっと|なんか|できれば|個人的には?|あと|ねえ|ちなみに|そういえば|できたら)[、, ]+)+/, '')
+    .replace(/(?:ほし|欲し|ホシ)[ー〜~]+$/, 'ほしい')
+    .replace(/(?:[〜~w笑]|です|だなあ?|(?<!か)な[ぁあ]?|よ|ね|かも|っす|んだけど|んですが|と思う|と思います)+$/, '')
+    .replace(/(ほしい|欲しい|いい)かな$/, '$1').replace(/便利だ$/, '便利').trim()
+  if (PRIVATE.test(line) || NEGATIVE.test(line)) return null
+  const explicit = PREFIX.test(line)
+  if (!explicit && !WISH.test(line) && !WOULD.test(line) && !/(?:でき|あっ)たら$/.test(line)) return null
+  if (!explicit && !PRODUCT.test(line) && !/(?:フォント|文字サイズ|コメント欄|スクショ|録画|録音|ログを|聞き専|カメラ|声だけ|追加して(?:ほしい|欲しい|ください)|できるようにして|出来るようにして)/.test(line)) return null
+  if (/(?:やって|教えて|貸して|見せて|買って|送って|来て|見て|入って|使って|待って)(?:ほし|欲し|ください|下さい)|(?:見|話し|遊び|買い|参加し|食べ|寝|休み)たい$/.test(line)) return null
+
+  // Keep the subject and action, including previously unseen feature names.
+  const title = line.replace(PREFIX, '')
+    .replace(/^(?:このアプリ|デスクトップチャット|DesktopChat\s*Neo|DCN)(?:にも|では|にさ|に|で)[、, ]*/i, '')
+    .replace(/(?:という|っていう)?(?:の)?(?:を)?(?:お願い(?:します|したい)?|希望(?:します)?|要望|ください|下さい|ほしい|欲しい|ホシイ)$/, '')
+    .replace(/(?:いい|良い|嬉しい|うれしい|便利|助かる|最高|面白そう|楽しそう)(?:のに)?$/, '')
+    .replace(/(?:あったら|あれば|あると|なったら|なれば)$/, '')
+    .replace(/ように(?:して|なって|し|したい|できませんか)?$/, '')
+    .replace(/(?:でき|出来)(?:る|たら|れば|ると|ませんか|ないかな)$/, '')
+    .replace(/(消|隠|戻|外|出|探|増や|減ら|鳴ら|動か|なく|落と|残)(?:したい|して|せたら|せれば)$/, '$1す')
+    .replace(/(変え|切り替え|見られ|使え|付け|つけ|止め|選べ|増やせ|下げ|上げ|分け|閉じ)(?:たら|れば|ると|たい|て|られる)$/, '$1る')
+    .replace(/(小さく|大きく|広く|狭く|軽く|速く|薄く|濃く)(?:したい|して)?$/, '$1する')
+    .replace(/(?:してもらえませんか|したい|して|してくれ|したら)$/, '')
+    .replace(/(?:を|の)?(?:追加|実装)$/, '')
+    .replace(/(?:たら|れば)$/, '')
+    .replace(/(?:を|が|も|の|に|は|[、, ])+$/, '').trim()
+  if (title.length < 2 || title.length > 60) return null
+  if (/^(?:これ|それ|あれ|そういう|そんな|こんな|その|この|あの|新しい|便利な)?(?:機能|アプリ|ボタン|設定|モード|やつ|なにか|もう少し|チャット|アバター|マイク|通話|通知|スタンプ)?$/.test(title)) return null
+  return title
+}
+
+function requestKey(title) {
+  return title.toLowerCase().replace(/[\s「」『』・。、,]/g, '')
+    .replace(/ふきだし|フキダシ/g, '吹き出し').replace(/ピン止め|ピンどめ/g, 'ピン留め')
+    .replace(/文字おこし/g, '文字起こし').replace(/スクショ/g, 'スクリーンショット')
+    .replace(/(?:ができる|できる|する)?機能$|(?:を|が)?できる$|する$/g, '')
+    .replace(/に(?=ピン留め|返信|検索|ミュート)|[をのが]/g, '')
+}
+
+function extractRequests(text) {
+  if (typeof text !== 'string') return []
+  const found = new Map()
+  for (const part of text.slice(0, 4000).split(/[。!?！？\r\n]+/)) {
+    const title = requestTitle(part)
+    if (title) found.set(requestKey(title), title)
+    if (found.size >= 3) break
+  }
+  return [...found.values()]
+}
+
+// Match state/edits.ts. An undo restores the latest correction, not the literal text of the undo marker.
+function requestCandidates(rows, now) {
+  const originals = new Map(), changes = new Map(), marks = new Map()
+  const start = now - REQUEST_DAYS * DAY
+  for (const row of rows) {
+    if (!row.edits && ['text', 'transcript'].includes(row.kind) && Date.parse(row.created_at) >= start && Date.parse(row.created_at) <= now) {
+      originals.set(row.id, row)
+    }
+  }
+  for (const row of rows) {
+    const original = originals.get(row.edits)
+    if (!original || original.author_id !== row.author_id || original.server_id !== row.server_id || original.layer_id !== row.layer_id) continue
+    const into = typeof row.erased === 'boolean' ? marks : changes
+    const prev = into.get(row.edits)
+    if (!prev || row.created_at > prev.created_at || (row.created_at === prev.created_at && row.id > prev.id)) into.set(row.edits, row)
+  }
+  const candidates = []
+  for (const m of originals.values()) {
+    if (marks.get(m.id)?.erased) continue
+    for (const title of extractRequests((changes.get(m.id) ?? m).text)) {
+      candidates.push({ title, author: m.author_id, at: Date.parse(m.created_at), kind: m.kind })
+    }
+  }
+  return candidates
+}
+
+function groupRequests(candidates, { since = 0, source = 'all', sort = 'people' } = {}) {
+  const byKey = new Map()
+  for (const { title, author, at, kind } of candidates) {
+    if (at < since || (source !== 'all' && kind !== source)) continue
+    const key = requestKey(title)
+    if (!byKey.has(key)) byKey.set(key, { title, authors: new Set(), count: 0, latest: 0, text: 0, transcript: 0 })
+    const item = byKey.get(key)
+    item.authors.add(author)
+    item.count++
+    item[kind]++
+    if (at > item.latest) { item.latest = at; item.title = title }
+  }
+  return [...byKey.values()].map(({ authors, ...rest }) => ({ ...rest, people: authors.size }))
+    .sort((a, b) => (sort === 'recent' ? b.latest - a.latest : b.people - a.people || b.count - a.count) ||
+      b.latest - a.latest || a.title.localeCompare(b.title, 'ja'))
+}
+
+// "servers" and "messages" both enforce the signed-in user's membership. A DM also has a
+// server_id. Exclude those servers in the first request and scope *every* later query to the result.
+async function loadRequests(get, now = Date.now()) {
+  const rooms = await get('servers', { select: 'id', direct_key: 'is.null', order: 'id.asc', limit: 501 })
+  const ids = [...new Set(rooms.map(r => r.id).filter(id => UUID.test(id)))]
+  const results = []
+  let limited = ids.length > 500
+  const since = new Date(now - REQUEST_DAYS * DAY).toISOString()
+  const list = values => 'in.(' + values.join(',') + ')'
+  const select = 'id,server_id,layer_id,author_id,kind,created_at,text,edits:attachment_meta->>edits,erased:attachment_meta->erased'
+  for (let i = 0; i < Math.min(ids.length, 500); i += REQUEST_BATCH) {
+    const batch = ids.slice(i, Math.min(i + REQUEST_BATCH, 500))
+    const read = async (params, limit) => {
+      const rows = await get('messages', {
+        select, server_id: list(batch), kind: 'in.(text,transcript)', created_at: 'gte.' + since,
+        order: 'created_at.desc,id.desc', ...params, limit: limit + 1
+      })
+      return rows.filter(row => batch.includes(row.server_id) && UUID.test(row.id) && UUID.test(row.author_id))
+    }
+    const matches = await read({ or: '(' + HINTS.map(h => 'text.like.*' + h + '*').join(',') + ')' }, REQUEST_LIMIT)
+    if (matches.length > REQUEST_LIMIT) limited = true
+    const hits = matches.slice(0, REQUEST_LIMIT).filter(m => extractRequests(m.text).length)
+    const originals = new Map(hits.filter(m => !m.edits).map(m => [m.id, m]))
+    const targets = [...new Set(hits.map(m => m.edits || m.id).filter(id => UUID.test(id)))]
+    for (let j = 0; j < targets.length; j += REQUEST_BATCH) {
+      const part = targets.slice(j, j + REQUEST_BATCH)
+      // A correction may introduce a request where the original text did not match any hint.
+      const missing = part.filter(id => !originals.has(id))
+      if (missing.length) {
+        for (const m of await read({ id: list(missing) }, missing.length)) if (!m.edits) originals.set(m.id, m)
+      }
+      // Re-read every edit and erase marker, including those that no longer contain a request.
+      const edits = await read({ 'attachment_meta->>edits': list(part) }, REQUEST_LIMIT)
+      if (edits.length > REQUEST_LIMIT) {
+        // The newest mark and newest text are independent. Never display a potentially erased row.
+        limited = true
+        continue
+      }
+      const rows = part.map(id => originals.get(id)).filter(Boolean)
+      results.push(...requestCandidates([...rows, ...edits], now))
+    }
+  }
+  return { candidates: results, limited, at: now }
+}
+
+// Shares the site's owner session and polling cadence. No data requests before read(token) succeeds.
+function createRequestsPanel() {
+  const box = $('#requests'), list = $('#requests-list'), status = $('#requests-status')
+  const range = $('#requests-range'), source = $('#requests-kind'), sort = $('#requests-sort')
+  const more = $('#requests-more'), refresh = $('#requests-refresh'), count = $('#requests-count')
+  const maxPreview = 5
+  let data = null, expanded = false, controller = null, next = 0
+
+  function clear() {
+    controller?.abort()
+    controller = null
+    box.hidden = true
+    data = null
+    expanded = false
+    next = 0
+    list.replaceChildren()
+    status.textContent = count.textContent = ''
+    more.hidden = true
+  }
+
+  function renderList() {
+    if (!data || !session) return
+    const groups = groupRequests(data.candidates, {
+      since: data.at - Number(range.value) * DAY, source: source.value, sort: sort.value
+    })
+    count.textContent = groups.length + ' 件'
+    const nodes = (expanded ? groups : groups.slice(0, maxPreview)).map((item, index) => {
+      const row = document.createElement('li')
+      function add(tag, className, text) {
+        const el = document.createElement(tag)
+        el.className = className
+        el.textContent = text
+        row.append(el)
+        return el
+      }
+      add('small', 'req-rank', String(index + 1)).setAttribute('aria-hidden', 'true')
+      add('span', 'req-title', item.title)
+      add('small', 'req-source', [item.text && 'チャット', item.transcript && '文字起こし'].filter(Boolean).join('・'))
+      add('span', 'req-people', item.people + ' 人が希望')
+      add('small', 'req-count', item.count + ' 回')
+      const when = new Date(item.latest)
+      const stamp = (when.getMonth() + 1) + '/' + when.getDate() + ' ' + hhmm(when)
+      const time = add('time', '', stamp)
+      time.dateTime = when.toISOString()
+      time.title = '最後の発言 ' + stamp
+      return row
+    })
+    list.replaceChildren(...nodes)
+    more.hidden = groups.length <= maxPreview
+    more.setAttribute('aria-expanded', String(expanded))
+    more.textContent = expanded ? '折りたたむ' : '残り ' + (groups.length - maxPreview) + ' 件を見る'
+    if (!controller) status.textContent = [
+      !groups.length && 'この条件では要望候補が見つかりませんでした。',
+      data.limited && '件数が多いため、最近の候補を中心に一部のみ集計しています。',
+      hhmm(data.at) + ' 集計・約5分ごとに更新'
+    ].filter(Boolean).join(' ')
+  }
+
+  async function update(manual = false) {
+    if (!session || controller || (!manual && (Date.now() < next || document.hidden))) return
+    const token = session, task = new AbortController()
+    controller = task
+    const timeout = setTimeout(() => task.abort(), 25_000)
+    box.hidden = false
+    refresh.disabled = true
+    list.setAttribute('aria-busy', 'true')
+    status.removeAttribute('data-error')
+    status.textContent = '会話から要望を探しています…'
+    const get = async (table, params) => {
+      const res = await fetch(api + '/rest/v1/' + table + '?' + new URLSearchParams(params), {
+        cache: 'no-store', headers: authHeaders(token), signal: task.signal, referrerPolicy: 'no-referrer'
+      })
+      if (!res.ok) throw Error(String(res.status))
+      const rows = await res.json()
+      if (!Array.isArray(rows)) throw Error('invalid result')
+      return rows
+    }
+    try {
+      const fresh = await loadRequests(get)
+      if (controller !== task || token !== session) return
+      data = fresh
+      next = Date.now() + 5 * 60_000
+    } catch (e) {
+      if (controller !== task || token !== session) return
+      if (e.message === '401') return logout()
+      data = null
+      list.replaceChildren()
+      count.textContent = ''
+      more.hidden = true
+      status.setAttribute('data-error', '')
+      status.textContent = '要望を集計できませんでした。1分後に再試行します。'
+      next = Date.now() + 60_000
+    } finally {
+      clearTimeout(timeout)
+      if (controller === task) {
+        controller = null
+        refresh.disabled = false
+        list.setAttribute('aria-busy', 'false')
+        renderList()
+      }
+    }
+  }
+  for (const input of [range, source, sort]) {
+    input.onchange = () => { expanded = false; renderList() }
+  }
+  more.onclick = () => {
+    expanded = !expanded
+    renderList()
+    if (!expanded) box.scrollIntoView({ block: 'nearest' })
+  }
+  refresh.onclick = () => update(true)
+  return { clear, update }
+}
+
   const api='https://bnsugwjuvfhuxljnwkzn.supabase.co'
   const apikey='sb_publishable_yUcD54yAY5IosL_9LjunfQ_CfWxmiUI'
   const dialog=$('#login'), form=$('#credentials'), button=$('#account')
@@ -1143,6 +1502,7 @@
   const locked=()=>!session
   const ask=()=>{if(!dialog.open)dialog.showModal()}
   const authHeaders=token=>token?{apikey,Authorization:'Bearer '+token}:{apikey}
+  const requestsPanel=createRequestsPanel()
   async function read(token){
     const audience=token?'owner':'public'
     const res=await fetch(api+'/rest/v1/dcn_team_snapshots?select=payload&audience=eq.'+audience,{cache:'no-store',headers:authHeaders(token)})
@@ -1157,6 +1517,7 @@
   }
   function logout(){
     generation++
+    requestsPanel.clear()
     revoke(session)
     session=null
     clearTimeout(expiry)
@@ -1205,6 +1566,7 @@
     for(const [i,el] of [...document.querySelectorAll('#steps span')].entries())el.className=i+1<step||step===4?'done':i+1===step?'current':''
     document.body.classList.toggle('locked',locked())
     render()
+    if(session)void requestsPanel.update()
   }
   async function poll(){
     const seq=++generation
@@ -1218,6 +1580,7 @@
       banner.textContent='更新できませんでした。次の確認時に再試行します。'
     }
   }
+  addEventListener('pagehide',()=>requestsPanel.clear())
   addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 
   // ───────── wiring ─────────
